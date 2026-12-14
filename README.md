@@ -19,31 +19,7 @@ Every pantry tracker dies the same way: people stop logging what they buy. Dhani
 
 ## How it works
 
-```mermaid
-flowchart LR
-    Phone["Browser / phone<br/>React SPA"]
-
-    subgraph Edge["Cloudflare"]
-        Tunnel["Cloudflare Tunnel<br/>https, no open ports"]
-    end
-
-    subgraph Stack["One Docker Compose stack (same locally and in production)"]
-        direction TB
-        Web["web<br/>nginx: SPA + proxy"]
-        API["api<br/>Node + TypeScript<br/>Google sign-in, households, carts"]
-        DB[("Postgres 16<br/>orders, events,<br/>encrypted sessions")]
-        Worker["worker<br/>headless Chrome<br/>import, sync, cart, pay"]
-        Web --> API --> DB
-        Worker --> DB
-    end
-
-    Vendors["Instamart · Blinkit · Zepto<br/>the vendors' own web pages"]
-    Cognito["Amazon Cognito<br/>Google sign-in"]
-
-    Phone -->|https| Tunnel --> Web
-    API <-->|OIDC code flow| Cognito
-    Worker -->|"your session, inside a real browser"| Vendors
-```
+![How it works](docs/images/how-it-works.png)
 
 1. **Connect.** You type your phone number and the OTP the grocery app sends you. The worker signs in on its side, in a headless Chrome, and seals the session (AES-256-GCM) in Postgres.
 2. **Import.** The worker reads your order history through the vendor's own page. Raw HTTP is blocked by the vendors' bot detection, so it runs inside a real browser. Only line items, quantities and dates are kept; addresses, phone numbers and card digits are dropped on ingest.
